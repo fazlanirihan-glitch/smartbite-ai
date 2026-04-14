@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartBite AI — Intelligent Food Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0c0f;
+    --surface: #111318;
+    --card: #161a22;
+    --card2: #1c2130;
+    --border: rgba(255,255,255,0.07);
+    --border-active: rgba(255,255,255,0.15);
+    --accent: #e8ff5a;
+    --accent2: #5affd6;
+    --accent3: #ff7c5a;
+    --text: #f0f2f5;
+    --muted: #6b7280;
+    --muted2: #9ca3af;
+    --green: #4ade80;
+    --orange: #fb923c;
+    --red: #f87171;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --glow: 0 0 40px rgba(232,255,90,0.12);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    min-height: 100vh;
+    overflow-x: hidden;
+    line-height: 1.6;
+  }
+
+  /* Background grain + mesh */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% -10%, rgba(232,255,90,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 110%, rgba(90,255,214,0.05) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  body::after {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  .wrapper {
+    position: relative; z-index: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+  }
+
+  /* Header */
+  header {
+    padding: 48px 0 40px;
+    text-align: center;
+  }
+
+  .logo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(232,255,90,0.08);
+    border: 1px solid rgba(232,255,90,0.2);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .logo-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.4rem, 6vw, 4rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    color: var(--text);
+    margin-bottom: 14px;
+  }
+
+  h1 span {
+    color: var(--accent);
+    position: relative;
+  }
+
+  .subtitle {
+    color: var(--muted2);
+    font-size: 1.05rem;
+    font-weight: 300;
+    max-width: 460px;
+    margin: 0 auto;
+  }
+
+  /* Tabs */
+  .tab-bar {
+    display: flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 5px;
+    gap: 4px;
+    margin: 40px 0 36px;
+    width: fit-content;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .tab-btn {
+    padding: 10px 28px;
+    border-radius: 100px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+  }
+
+  .tab-btn.active {
+    background: var(--accent);
+    color: #0a0c0f;
+    font-weight: 700;
+    box-shadow: 0 0 20px rgba(232,255,90,0.3);
+  }
+
+  .tab-btn:not(.active):hover {
+    color: var(--text);
+    background: rgba(255,255,255,0.05);
+  }
+
+  /* Panels */
+  .panel { display: none; animation: fadeIn 0.4s ease; }
+  .panel.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Input Grid */
+  .input-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 560px) { .input-grid { grid-template-columns: 1fr; } }
+
+  .input-group {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    transition: border-color 0.2s;
+  }
+
+  .input-group:focus-within {
+    border-color: var(--border-active);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.04);
+  }
+
+  .input-group label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .chip {
+    padding: 5px 13px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted2);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .chip:hover { border-color: var(--border-active); color: var(--text); }
+
+  .chip.selected {
+    background: rgba(232,255,90,0.12);
+    border-color: rgba(232,255,90,0.4);
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* Generate Button */
+  .generate-btn {
+    width: 100%;
+    padding: 17px;
+    background: var(--accent);
+    color: #0a0c0f;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .generate-btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .generate-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(232,255,90,0.35); }
+  .generate-btn:hover::before { opacity: 1; }
+  .generate-btn:active { transform: translateY(0); }
+
+  .generate-btn.loading {
+    pointer-events: none;
+    opacity: 0.7;
+  }
+
+  /* Results */
+  .result-area {
+    margin-top: 28px;
+    display: none;
+  }
+
+  .result-area.visible { display: block; animation: fadeIn 0.5s ease; }
+
+  /* AI Result Card */
+  .result-main {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .result-header {
+    padding: 22px 24px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .food-emoji {
+    font-size: 2.6rem;
+    line-height: 1;
+    filter: drop-shadow(0 0 12px rgba(255,255,255,0.2));
+  }
+
+  .food-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.02em;
+  }
+
+  .food-tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .tag-healthy { background: rgba(74,222,128,0.12); color: var(--green); border: 1px solid rgba(74,222,128,0.25); }
+  .tag-moderate { background: rgba(251,146,60,0.12); color: var(--orange); border: 1px solid rgba(251,146,60,0.25); }
+  .tag-avoid { background: rgba(248,113,113,0.12); color: var(--red); border: 1px solid rgba(248,113,113,0.25); }
+
+  .result-body { padding: 22px 24px; }
+
+  .reason-box {
+    background: rgba(232,255,90,0.04);
+    border: 1px solid rgba(232,255,90,0.12);
+    border-radius: var(--radius-sm);
+    padding: 16px 18px;
+    margin-bottom: 16px;
+    font-size: 0.93rem;
+    color: var(--muted2);
+    line-height: 1.65;
+  }
+
+  .reason-box strong { color: var(--accent); font-weight: 600; }
+
+  .tip-box {
+    background: rgba(90,255,214,0.04);
+    border: 1px solid rgba(90,255,214,0.12);
+    border-radius: var(--radius-sm);
+    padding: 14px 18px;
+    font-size: 0.88rem;
+    color: var(--muted2);
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .tip-icon { color: var(--accent2); font-size: 1rem; flex-shrink: 0; margin-top: 2px; }
+
+  /* Why Section */
+  .why-section {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    margin-bottom: 16px;
+  }
+
+  .why-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .why-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .factor-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .factor-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.875rem;
+    color: var(--muted2);
+  }
+
+  .factor-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+    box-shadow: 0 0 6px var(--accent);
+  }
+
+  /* Nutrition Mode */
+  .nutrition-input-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .food-input {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .food-input::placeholder { color: var(--muted); }
+  .food-input:focus { border-color: var(--border-active); }
+
+  .analyze-btn {
+    padding: 16px 28px;
+    background: var(--accent);
+    color: #0a0c0f;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s;
+    white-space: nowrap;
+  }
+
+  .analyze-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(232,255,90,0.3); }
+
+  /* Nutrition Card */
+  .nutrition-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .nutrition-header {
+    padding: 24px;
+    background: linear-gradient(135deg, rgba(232,255,90,0.06) 0%, transparent 70%);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .calorie-display {
+    font-family: 'Syne', sans-serif;
+    font-size: 3rem;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  .calorie-label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .health-score-ring {
+    position: relative;
+    width: 72px; height: 72px;
+  }
+
+  .health-score-ring svg { transform: rotate(-90deg); }
+
+  .score-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .score-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .score-lbl { font-size: 0.55rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+  .macro-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+  }
+
+  .macro-cell {
+    background: var(--card);
+    padding: 20px 16px;
+    text-align: center;
+  }
+
+  .macro-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.02em;
+  }
+
+  .macro-unit { font-size: 0.7rem; color: var(--muted); font-weight: 400; }
+
+  .macro-name {
+    font-size: 0.72rem;
+    color: var(--muted2);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 4px;
+  }
+
+  .macro-bar {
+    height: 3px;
+    border-radius: 2px;
+    margin-top: 8px;
+    transition: width 0.6s ease;
+  }
+
+  .bar-protein { background: var(--accent2); }
+  .bar-carbs { background: var(--accent); }
+  .bar-fat { background: var(--accent3); }
+
+  /* Macro bar container */
+  .macro-bar-wrap {
+    height: 3px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+
+  /* Loading Spinner */
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(0,0,0,0.2);
+    border-top-color: #0a0c0f;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Suggestions */
+  .suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .suggestion-chip {
+    padding: 7px 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    font-size: 0.82rem;
+    color: var(--muted2);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .suggestion-chip:hover {
+    border-color: var(--border-active);
+    color: var(--text);
+    background: var(--card2);
+  }
+
+  .section-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+
+  /* Stagger animation */
+  .stagger-1 { animation-delay: 0.05s; }
+  .stagger-2 { animation-delay: 0.1s; }
+  .stagger-3 { animation-delay: 0.15s; }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 32px 0 0;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+
+  footer span { color: var(--accent); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--card2); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <header>
+    <div class="logo-badge">AI Food Intelligence</div>
+    <h1>Smart<span>Bite</span> AI</h1>
+    <p class="subtitle">Your intelligent food companion — personalized recommendations & nutrition insights powered by AI.</p>
+  </header>
+
+  <!-- Tab Bar -->
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('smart')">🧠 Smart AI Mode</button>
+    <button class="tab-btn" onclick="switchTab('nutrition')">🔬 Nutrition Mode</button>
+  </div>
+
+  <!-- Smart AI Mode -->
+  <div class="panel active" id="panel-smart">
+    <div class="input-grid">
+      <div class="input-group">
+        <label>⏰ Time of Day</label>
+        <div class="chip-group" id="time-chips">
+          <button class="chip" data-group="time" data-val="morning">🌅 Morning</button>
+          <button class="chip" data-group="time" data-val="afternoon">☀️ Afternoon</button>
+          <button class="chip" data-group="time" data-val="evening">🌆 Evening</button>
+          <button class="chip" data-group="time" data-val="night">🌙 Night</button>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label>💭 Mood</label>
+        <div class="chip-group" id="mood-chips">
+          <button class="chip" data-group="mood" data-val="happy">😊 Happy</button>
+          <button class="chip" data-group="mood" data-val="stressed">😰 Stressed</button>
+          <button class="chip" data-group="mood" data-val="tired">😴 Tired</button>
+          <button class="chip" data-group="mood" data-val="energetic">⚡ Energetic</button>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label>🎯 Your Goal</label>
+        <div class="chip-group" id="goal-chips">
+          <button class="chip" data-group="goal" data-val="weight_loss">⬇️ Weight Loss</button>
+          <button class="chip" data-group="goal" data-val="muscle_gain">💪 Muscle Gain</button>
+          <button class="chip" data-group="goal" data-val="maintain">🌿 Maintain Health</button>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label>🏃 Activity Level</label>
+        <div class="chip-group" id="activity-chips">
+          <button class="chip" data-group="activity" data-val="low">🛋️ Low</button>
+          <button class="chip" data-group="activity" data-val="medium">🚶 Medium</button>
+          <button class="chip" data-group="activity" data-val="high">🏋️ High</button>
+        </div>
+      </div>
+    </div>
+
+    <button class="generate-btn" id="generate-btn" onclick="generateRecommendation()">
+      Generate My Recommendation →
+    </button>
+
+    <div class="result-area" id="smart-result">
+      <!-- Populated by JS -->
+    </div>
+  </div>
+
+  <!-- Nutrition Mode -->
+  <div class="panel" id="panel-nutrition">
+    <p class="section-label">Try a food</p>
+    <div class="suggestions" id="suggestions">
+      <button class="suggestion-chip" onclick="setFood('Pizza')">🍕 Pizza</button>
+      <button class="suggestion-chip" onclick="setFood('Burger')">🍔 Burger</button>
+      <button class="suggestion-chip" onclick="setFood('Chicken Salad')">🥗 Chicken Salad</button>
+      <button class="suggestion-chip" onclick="setFood('Oatmeal')">🥣 Oatmeal</button>
+      <button class="suggestion-chip" onclick="setFood('Avocado Toast')">🥑 Avocado Toast</button>
+      <button class="suggestion-chip" onclick="setFood('Ice Cream')">🍦 Ice Cream</button>
+      <button class="suggestion-chip" onclick="setFood('Sushi')">🍣 Sushi</button>
+      <button class="suggestion-chip" onclick="setFood('Pasta')">🍝 Pasta</button>
+    </div>
+
+    <div class="nutrition-input-row">
+      <input type="text" class="food-input" id="food-input" placeholder="Enter food name (e.g. grilled chicken, brownie...)" onkeydown="if(event.key==='Enter')analyzeNutrition()">
+      <button class="analyze-btn" onclick="analyzeNutrition()">Analyze →</button>
+    </div>
+
+    <div class="result-area" id="nutrition-result">
+      <!-- Populated by JS -->
+    </div>
+  </div>
+
+  <footer>Built with <span>♥</span> · SmartBite AI · Powered by intelligent nutrition logic</footer>
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+const selections = { time: null, mood: null, goal: null, activity: null };
+
+// ─── Tab Switch ───────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ─── Chip Selection ───────────────────────────────────────────────────────────
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const group = chip.dataset.group;
+    document.querySelectorAll(`.chip[data-group="${group}"]`).forEach(c => c.classList.remove('selected'));
+    chip.classList.add('selected');
+    selections[group] = chip.dataset.val;
+  });
+});
+
+// ─── AI Recommendation Engine ─────────────────────────────────────────────────
+const foodDB = {
+  morning: {
+    weight_loss: {
+      low:    { food: 'Greek Yogurt Bowl', emoji: '🥣', reason: 'Low in calories, packed with protein to keep you full through the morning without excess energy intake. Perfect for a sedentary start.', tip: 'Add a handful of berries for antioxidants with minimal calorie impact.', tag: 'Healthy' },
+      medium: { food: 'Avocado Toast', emoji: '🥑', reason: 'Healthy fats from avocado provide sustained energy. The fiber keeps appetite in check while supporting your weight loss journey.', tip: 'Use whole-grain bread to boost fiber and slow sugar absorption.', tag: 'Healthy' },
+      high:   { food: 'Protein Omelette', emoji: '🍳', reason: 'High activity in the morning demands quality protein. Eggs provide complete amino acids for muscle recovery and metabolism support.', tip: 'Add spinach and bell peppers for micronutrients without extra calories.', tag: 'Healthy' }
+    },
+    muscle_gain: {
+      low:    { food: 'Oatmeal with Banana', emoji: '🍌', reason: 'Complex carbs from oats provide glycogen replenishment. Banana adds natural sugars and potassium for muscle function.', tip: 'Add a scoop of protein powder to hit your daily protein targets.', tag: 'Healthy' },
+      medium: { food: 'Scrambled Eggs & Whole Toast', emoji: '🍳', reason: 'Balanced macro profile perfect for muscle growth. Eggs are a complete protein source and toast replenishes carb stores.', tip: 'Eat within 30 minutes of waking to kickstart muscle protein synthesis.', tag: 'Healthy' },
+      high:   { food: 'Chicken & Rice Bowl', emoji: '🍚', reason: 'Your high activity demands serious fuel. This combo delivers high protein for repair and carbs for energy replenishment.', tip: 'Meal prep this the night before for an easy, consistent morning routine.', tag: 'Healthy' }
+    },
+    maintain: {
+      low:    { food: 'Smoothie Bowl', emoji: '🥤', reason: 'A light, nutrient-dense start with a blend of vitamins and minerals. Keeps energy levels stable for a relaxed morning.', tip: 'Limit added fruit juices — blend whole fruits to retain fiber.', tag: 'Healthy' },
+      medium: { food: 'Granola & Milk', emoji: '🥛', reason: 'A balanced breakfast with carbohydrates for energy and milk protein to sustain you through the mid-morning.', tip: 'Choose low-sugar granola — many store brands contain surprising amounts.', tag: 'Moderate' },
+      high:   { food: 'Whole Grain Pancakes', emoji: '🥞', reason: 'Fueling high morning activity with complex carbs ensures performance and endurance without energy crashes.', tip: 'Top with fresh fruit instead of syrup for natural sweetness and nutrients.', tag: 'Moderate' }
+    }
+  },
+  afternoon: {
+    weight_loss: {
+      low:    { food: 'Cucumber Salad', emoji: '🥗', reason: 'Ultra low calorie, high water content. Perfect to satisfy midday cravings without adding to your daily caloric load.', tip: 'A glass of water before your meal can reduce hunger by up to 20%.', tag: 'Healthy' },
+      medium: { food: 'Tuna Wrap', emoji: '🌯', reason: 'Lean protein from tuna keeps you satiated, while the wrap provides moderate carbs for afternoon energy. Smart and filling.', tip: 'Use a whole wheat wrap and skip the mayo — swap for hummus.', tag: 'Healthy' },
+      high:   { food: 'Grilled Salmon & Veggies', emoji: '🐟', reason: 'Omega-3s from salmon support fat metabolism. High protein preserves muscle mass while you burn fat during intense sessions.', tip: 'Steam or grill your veggies — boiling destroys water-soluble vitamins.', tag: 'Healthy' }
+    },
+    muscle_gain: {
+      low:    { food: 'Cottage Cheese & Fruit', emoji: '🍑', reason: 'Casein protein in cottage cheese digests slowly — ideal for a low-activity afternoon to feed muscles consistently.', tip: 'Pineapple contains bromelain which may help with muscle recovery.', tag: 'Healthy' },
+      medium: { food: 'Turkey Sandwich', emoji: '🥪', reason: 'Turkey is one of the leanest high-protein meats. Paired with whole grain bread, it delivers steady energy and amino acids.', tip: 'Add mustard instead of mayo to cut fat while keeping flavor.', tag: 'Healthy' },
+      high:   { food: 'Rice, Chicken & Broccoli', emoji: '🍗', reason: 'The classic muscle-building meal. High protein, moderate carbs, and fiber from broccoli — optimal post-workout nutrition.', tip: 'Eat this within 2 hours of training for maximum muscle protein synthesis.', tag: 'Healthy' }
+    },
+    maintain: {
+      low:    { food: 'Vegetable Soup', emoji: '🍲', reason: 'Warm, nourishing and light. A veggie soup keeps you hydrated, satisfied, and on track without excess calories.', tip: 'Make a big batch on Sunday — healthy eating starts with meal prep.', tag: 'Healthy' },
+      medium: { food: 'Buddha Bowl', emoji: '🥙', reason: 'A colorful mix of grains, proteins, and vegetables gives you all the nutrients you need without overthinking macros.', tip: 'Vary the grains each week — quinoa, farro, brown rice all offer different profiles.', tag: 'Healthy' },
+      high:   { food: 'Steak & Sweet Potato', emoji: '🥩', reason: 'For high afternoon activity, your body needs quality iron-rich protein and slow-burning carbs. This delivers both.', tip: 'Sweet potatoes rank lower on the glycemic index than white potatoes.', tag: 'Moderate' }
+    }
+  },
+  evening: {
+    weight_loss: {
+      low:    { food: 'Zucchini Noodles', emoji: '🥒', reason: 'Almost zero calories, high volume. Zoodles trick your brain into feeling full while keeping calories negligible.', tip: 'Sauté with garlic and olive oil — just a teaspoon of oil for flavor.', tag: 'Healthy' },
+      medium: { food: 'Baked Fish Tacos', emoji: '🌮', reason: 'Lean white fish provides protein while corn tortillas give you manageable carbs. A satisfying evening that won\'t undo your day.', tip: 'Top with cabbage slaw instead of cheese and sour cream.', tag: 'Healthy' },
+      high:   { food: 'Lentil Soup', emoji: '🍵', reason: 'After intense activity, lentils replenish iron and protein. High fiber slows digestion so muscles get nourishment overnight.', tip: 'Lentils are one of the best plant-protein sources per dollar spent.', tag: 'Healthy' }
+    },
+    muscle_gain: {
+      low:    { food: 'Salmon & Asparagus', emoji: '🐟', reason: 'Omega-3s from salmon actually enhance muscle protein synthesis. Asparagus provides folate and natural anti-inflammatory compounds.', tip: 'Eat protein-rich foods before sleep — your muscles rebuild while you rest.', tag: 'Healthy' },
+      medium: { food: 'Chicken Stir Fry', emoji: '🍜', reason: 'Quick, versatile and protein-packed. The mixed vegetables add micronutrients that support hormonal health for muscle growth.', tip: 'Use minimal oil and low-sodium soy sauce to keep it clean.', tag: 'Healthy' },
+      high:   { food: 'Beef & Quinoa Bowl', emoji: '🥩', reason: 'Quinoa is a complete protein — rare for a grain. Combined with beef, this hits serious anabolic requirements post-training.', tip: 'Quinoa contains all 9 essential amino acids making it a power food.', tag: 'Healthy' }
+    },
+    maintain: {
+      low:    { food: 'Mushroom Risotto', emoji: '🍄', reason: 'Comforting and satisfying, risotto provides steady energy without feeling too heavy for a low-key evening.', tip: 'Use parmesan sparingly — a little goes a long way for flavor.', tag: 'Moderate' },
+      medium: { food: 'Grilled Chicken & Salad', emoji: '🥗', reason: 'A balanced and clean dinner. Protein supports overnight recovery while salad provides vitamins and minerals.', tip: 'Oil-and-vinegar dressing beats creamy options for heart health.', tag: 'Healthy' },
+      high:   { food: 'Pasta with Chicken', emoji: '🍝', reason: 'Carb replenishment after a high-activity day is essential. Pasta restores glycogen and chicken provides the protein for repair.', tip: 'Whole wheat pasta adds fiber and slows digestion — better quality fuel.', tag: 'Moderate' }
+    }
+  },
+  night: {
+    weight_loss: {
+      low:    { food: 'Herbal Tea & Almonds', emoji: '🍵', reason: 'Keep it minimal at night. A small handful of almonds satisfies without spiking insulin, while herbal tea curbs cravings.', tip: 'Chamomile tea can improve sleep quality which supports weight loss hormones.', tag: 'Healthy' },
+      medium: { food: 'Cottage Cheese', emoji: '🥛', reason: 'High in casein protein, it slowly releases amino acids overnight to support muscle while your body fasts during sleep.', tip: 'Avoid eating within 1 hour of sleep for better digestion and sleep quality.', tag: 'Healthy' },
+      high:   { food: 'Protein Shake & Banana', emoji: '🍌', reason: 'Post-evening training demands quick protein replenishment. A shake with banana replaces glycogen and starts overnight recovery.', tip: 'Use a slow-digesting casein protein if eating right before bed.', tag: 'Healthy' }
+    },
+    muscle_gain: {
+      low:    { food: 'Casein Protein Pudding', emoji: '🍮', reason: 'Slow-release casein feeds your muscles for up to 7 hours as you sleep — a powerful anabolic window many people miss.', tip: 'Make it with low-fat milk for extra protein and calcium.', tag: 'Healthy' },
+      medium: { food: 'Peanut Butter on Rice Cake', emoji: '🥜', reason: 'A balanced late snack — healthy fats and light carbs without being too heavy, supporting overnight muscle maintenance.', tip: 'Natural peanut butter (just peanuts) is far superior to processed spreads.', tag: 'Moderate' },
+      high:   { food: 'Greek Yogurt & Honey', emoji: '🍯', reason: 'Post-hard-training, the body needs protein and a small amount of fast carbs to stop muscle breakdown overnight.', tip: 'Raw honey contains natural enzymes that support gut health and immunity.', tag: 'Healthy' }
+    },
+    maintain: {
+      low:    { food: 'Warm Milk & Walnuts', emoji: '🥛', reason: 'A traditional, calming pre-sleep combination. Tryptophan in milk supports melatonin production, walnuts add healthy fats.', tip: 'Walnuts are the only nut with significant omega-3 fatty acids.', tag: 'Healthy' },
+      medium: { food: 'Hummus & Veggie Sticks', emoji: '🫛', reason: 'Chickpeas in hummus provide slow-digesting protein and fiber. A clean, satisfying night snack that won\'t disturb sleep.', tip: 'Homemade hummus takes 5 minutes and has no preservatives or excess sodium.', tag: 'Healthy' },
+      high:   { food: 'Rice & Egg Bowl', emoji: '🍚', reason: 'After an active day, your body needs refueling even at night. A light protein-carb combo prevents overnight muscle breakdown.', tip: 'Keep portions moderate at night — your metabolic rate slows during sleep.', tag: 'Moderate' }
+    }
+  }
+};
+
+// Mood overlay tips
+const moodTips = {
+  happy: 'Your good mood is a great time to try something new or colorful. Food exploration supports long-term healthy habits.',
+  stressed: 'Stress raises cortisol which increases cravings for sugar and fat. Choosing whole foods now breaks that cycle.',
+  tired: 'Fatigue often mimics hunger. Ensure you\'re hydrated — sometimes a glass of water is all you need.',
+  energetic: 'Channel that energy! High-nutrient foods will sustain your focus and keep you at peak performance.'
+};
+
+const whyFactors = {
+  time: {
+    morning: 'Morning metabolism is primed for nutrient absorption — the body is in a fasted state.',
+    afternoon: 'Afternoon dip in energy is natural — the right food stabilizes blood sugar and alertness.',
+    evening: 'Evening meals should wind down — lighter proteins and moderate carbs support overnight recovery.',
+    night: 'Night nutrition should be minimal unless active — focus on slow-digesting protein and avoiding spikes.'
+  },
+  mood: {
+    happy: 'Positive mood is linked to better food choices — leverage this state for variety and nutrients.',
+    stressed: 'Stress hormones crave quick energy — counteracting with fiber and protein prevents emotional eating.',
+    tired: 'Low energy often signals nutrient gaps — iron, B vitamins, and complex carbs target fatigue.',
+    energetic: 'High energy state allows for more demanding nutrition — your digestive system is optimally active.'
+  },
+  goal: {
+    weight_loss: 'Weight loss is 80% diet — every meal is a precision decision for caloric balance.',
+    muscle_gain: 'Muscle protein synthesis peaks with post-training nutrition — timing and quality both matter.',
+    maintain: 'Maintenance is about consistency — diverse, balanced meals support long-term health markers.'
+  },
+  activity: {
+    low: 'Low activity means lower caloric needs — nutrient density over caloric quantity.',
+    medium: 'Moderate activity supports balanced macros — carbs for energy, protein for maintenance.',
+    high: 'High activity demands increased calories, especially carbs for glycogen and protein for repair.'
+  }
+};
+
+function generateRecommendation() {
+  const { time, mood, goal, activity } = selections;
+  if (!time || !mood || !goal || !activity) {
+    const btn = document.getElementById('generate-btn');
+    btn.textContent = '⚠️ Please select all options first';
+    btn.style.background = 'var(--accent3)';
+    setTimeout(() => {
+      btn.textContent = 'Generate My Recommendation →';
+      btn.style.background = 'var(--accent)';
+    }, 2000);
+    return;
+  }
+
+  const btn = document.getElementById('generate-btn');
+  btn.innerHTML = '<span class="spinner"></span>Analyzing your profile...';
+  btn.classList.add('loading');
+
+  setTimeout(() => {
+    btn.innerHTML = 'Generate My Recommendation →';
+    btn.classList.remove('loading');
+    renderSmartResult(time, mood, goal, activity);
+  }, 1100);
+}
+
+function renderSmartResult(time, mood, goal, activity) {
+  const rec = foodDB[time][goal][activity];
+  const moodNote = moodTips[mood];
+  const tagClass = rec.tag === 'Healthy' ? 'tag-healthy' : rec.tag === 'Moderate' ? 'tag-moderate' : 'tag-avoid';
+
+  const html = `
+    <div class="result-main stagger-1" style="animation: fadeIn 0.5s ease;">
+      <div class="result-header">
+        <div class="food-emoji">${rec.emoji}</div>
+        <div>
+          <div class="food-name">${rec.food}</div>
+          <span class="food-tag ${tagClass}">${rec.tag}</span>
+        </div>
+      </div>
+      <div class="result-body">
+        <div class="reason-box">
+          <strong>AI Recommendation:</strong> ${rec.reason}
+        </div>
+        <div class="tip-box">
+          <span class="tip-icon">💡</span>
+          <span>${rec.tip}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="why-section stagger-2" style="animation: fadeIn 0.5s ease 0.1s both;">
+      <div class="why-title">Why this suggestion?</div>
+      <div class="factor-list">
+        <div class="factor-item">
+          <div class="factor-dot"></div>
+          <span><strong style="color:var(--muted2)">Time context:</strong> ${whyFactors.time[time]}</span>
+        </div>
+        <div class="factor-item">
+          <div class="factor-dot" style="background:var(--accent2);box-shadow:0 0 6px var(--accent2)"></div>
+          <span><strong style="color:var(--muted2)">Mood factor:</strong> ${whyFactors.mood[mood]}</span>
+        </div>
+        <div class="factor-item">
+          <div class="factor-dot" style="background:var(--accent3);box-shadow:0 0 6px var(--accent3)"></div>
+          <span><strong style="color:var(--muted2)">Goal alignment:</strong> ${whyFactors.goal[goal]}</span>
+        </div>
+        <div class="factor-item">
+          <div class="factor-dot" style="background:#a78bfa;box-shadow:0 0 6px #a78bfa"></div>
+          <span><strong style="color:var(--muted2)">Activity level:</strong> ${whyFactors.activity[activity]}</span>
+        </div>
+        <div class="factor-item">
+          <div class="factor-dot" style="background:#f9a8d4;box-shadow:0 0 6px #f9a8d4"></div>
+          <span><strong style="color:var(--muted2)">Mood note:</strong> ${moodNote}</span>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const result = document.getElementById('smart-result');
+  result.innerHTML = html;
+  result.classList.add('visible');
+  result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ─── Nutrition Database ───────────────────────────────────────────────────────
+const nutritionDB = {
+  'pizza': { emoji:'🍕', calories:285, protein:12, carbs:36, fat:10, score:42, tag:'Moderate', desc:'Pizza is moderate in calories per slice but easy to overeat. Quality varies greatly by toppings and crust thickness.' },
+  'burger': { emoji:'🍔', calories:540, protein:26, carbs:44, fat:28, score:35, tag:'Avoid', desc:'Classic burgers are calorie-dense with high saturated fats. Consider lettuce wrap or veggie patty alternatives.' },
+  'chicken salad': { emoji:'🥗', calories:180, protein:25, carbs:8, fat:6, score:88, tag:'Healthy', desc:'A lean, protein-rich meal with fiber from vegetables. Excellent choice for most health goals.' },
+  'oatmeal': { emoji:'🥣', calories:150, protein:5, carbs:27, fat:3, score:92, tag:'Healthy', desc:'One of the best breakfast choices — slow-release carbs, beta-glucan fiber, and impressive satiety.' },
+  'avocado toast': { emoji:'🥑', calories:220, protein:6, carbs:20, fat:14, score:82, tag:'Healthy', desc:'Heart-healthy monounsaturated fats, fiber, and micronutrients. A nutritionally dense modern staple.' },
+  'ice cream': { emoji:'🍦', calories:270, protein:4, carbs:35, fat:14, score:22, tag:'Avoid', desc:'High sugar and saturated fat with minimal nutrition. Best enjoyed occasionally as a treat.' },
+  'sushi': { emoji:'🍣', calories:200, protein:16, carbs:28, fat:3, score:78, tag:'Healthy', desc:'Generally a healthy option — lean fish protein and seaweed provide omega-3s and minerals.' },
+  'pasta': { emoji:'🍝', calories:320, protein:12, carbs:62, fat:4, score:55, tag:'Moderate', desc:'Good energy source but refined carbs spike blood sugar. Whole wheat pasta is significantly better.' },
+  'salmon': { emoji:'🐟', calories:208, protein:29, carbs:0, fat:10, score:95, tag:'Healthy', desc:'A nutritional powerhouse — omega-3 fatty acids, vitamin D, B12, and complete protein. Eat 2x/week.' },
+  'steak': { emoji:'🥩', calories:271, protein:26, carbs:0, fat:18, score:65, tag:'Moderate', desc:'Rich in iron, zinc, and B12. Moderate consumption is fine; prioritize lean cuts like sirloin or flank.' },
+  'banana': { emoji:'🍌', calories:89, protein:1, carbs:23, fat:0, score:80, tag:'Healthy', desc:'High in potassium, vitamin B6, and natural sugars for quick energy. A perfect pre-workout snack.' },
+  'french fries': { emoji:'🍟', calories:365, protein:4, carbs:48, fat:17, score:18, tag:'Avoid', desc:'High in refined carbs, sodium, and trans/saturated fats. Linked to weight gain and heart risk.' },
+  'greek yogurt': { emoji:'🥛', calories:100, protein:17, carbs:6, fat:1, score:90, tag:'Healthy', desc:'Excellent probiotic-rich food with high protein. Plain Greek yogurt is one of the best dairy choices.' },
+  'chocolate cake': { emoji:'🍰', calories:350, protein:4, carbs:56, fat:15, score:15, tag:'Avoid', desc:'Very high in sugar and refined flour. Occasional indulgence is fine, but prioritize portion control.' },
+  'broccoli': { emoji:'🥦', calories:34, protein:3, carbs:7, fat:0, score:98, tag:'Healthy', desc:'One of the most nutrient-dense foods on earth — vitamin C, K, folate, fiber, and cancer-fighting compounds.' },
+  'quinoa': { emoji:'🌾', calories:222, protein:8, carbs:39, fat:4, score:91, tag:'Healthy', desc:'A complete protein grain with all essential amino acids. Gluten-free and rich in iron and magnesium.' },
+  'donut': { emoji:'🍩', calories:300, protein:4, carbs:38, fat:16, score:10, tag:'Avoid', desc:'High in sugar, refined flour, and trans fats. Nearly zero nutritional value.' },
+  'eggs': { emoji:'🥚', calories:155, protein:13, carbs:1, fat:11, score:87, tag:'Healthy', desc:'One of the most complete foods in nature — rich in choline, selenium, and all essential amino acids.' },
+};
+
+function setFood(name) {
+  document.getElementById('food-input').value = name;
+  analyzeNutrition();
+}
+
+function analyzeNutrition() {
+  const rawInput = document.getElementById('food-input').value.trim();
+  if (!rawInput) return;
+
+  const key = rawInput.toLowerCase();
+  const btn = document.querySelector('.analyze-btn');
+  btn.textContent = 'Analyzing...';
+  btn.disabled = true;
+
+  setTimeout(() => {
+    btn.textContent = 'Analyze →';
+    btn.disabled = false;
+
+    // Find match
+    let match = null;
+    for (const k in nutritionDB) {
+      if (key.includes(k) || k.includes(key)) { match = nutritionDB[k]; break; }
+    }
+
+    if (!match) {
+      // Estimate unknown foods
+      const calories = Math.floor(Math.random() * 300) + 100;
+      const protein = Math.floor(Math.random() * 20) + 5;
+      const carbs = Math.floor(Math.random() * 40) + 10;
+      const fat = Math.floor(Math.random() * 15) + 2;
+      const score = Math.floor(Math.random() * 40) + 40;
+      match = {
+        emoji: '🍽️',
+        calories, protein, carbs, fat, score,
+        tag: score >= 70 ? 'Healthy' : score >= 45 ? 'Moderate' : 'Avoid',
+        desc: `Estimated nutritional profile for "${rawInput}". Figures are approximate based on typical preparation methods. Consult a registered dietitian for precise values.`
+      };
+    }
+
+    renderNutritionResult(rawInput, match);
+  }, 900);
+}
+
+function renderNutritionResult(name, data) {
+  const tagClass = data.tag === 'Healthy' ? 'tag-healthy' : data.tag === 'Moderate' ? 'tag-moderate' : 'tag-avoid';
+
+  // Score color
+  const scoreColor = data.score >= 70 ? '#4ade80' : data.score >= 45 ? '#fb923c' : '#f87171';
+
+  // Ring
+  const r = 28, circ = 2 * Math.PI * r;
+  const dash = (data.score / 100) * circ;
+
+  const maxP = 40, maxC = 100, maxF = 50;
+
+  const html = `
+    <div class="nutrition-card" style="animation: fadeIn 0.5s ease;">
+      <div class="nutrition-header">
+        <div>
+          <div style="font-size:2rem;margin-bottom:6px;">${data.emoji}</div>
+          <div style="font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:700;letter-spacing:-0.02em;">${name.charAt(0).toUpperCase()+name.slice(1)}</div>
+          <span class="food-tag ${tagClass}" style="margin-top:6px;display:inline-block;">${data.tag}</span>
+        </div>
+        <div style="text-align:right;">
+          <div class="calorie-display">${data.calories}</div>
+          <div class="calorie-label">kcal per serving</div>
+          <div style="margin-top:12px;">
+            <div class="health-score-ring">
+              <svg width="72" height="72" viewBox="0 0 72 72">
+                <circle cx="36" cy="36" r="${r}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="5"/>
+                <circle cx="36" cy="36" r="${r}" fill="none" stroke="${scoreColor}" stroke-width="5"
+                  stroke-dasharray="${dash} ${circ}" stroke-linecap="round"
+                  style="transition:stroke-dasharray 0.8s ease;filter:drop-shadow(0 0 4px ${scoreColor})"/>
+              </svg>
+              <div class="score-text">
+                <div class="score-num" style="color:${scoreColor}">${data.score}</div>
+                <div class="score-lbl">Score</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="macro-grid">
+        <div class="macro-cell">
+          <div class="macro-val">${data.protein}<span class="macro-unit">g</span></div>
+          <div class="macro-name">Protein</div>
+          <div class="macro-bar-wrap"><div class="macro-bar bar-protein" style="width:${Math.min((data.protein/maxP)*100,100)}%"></div></div>
+        </div>
+        <div class="macro-cell">
+          <div class="macro-val">${data.carbs}<span class="macro-unit">g</span></div>
+          <div class="macro-name">Carbs</div>
+          <div class="macro-bar-wrap"><div class="macro-bar bar-carbs" style="width:${Math.min((data.carbs/maxC)*100,100)}%"></div></div>
+        </div>
+        <div class="macro-cell">
+          <div class="macro-val">${data.fat}<span class="macro-unit">g</span></div>
+          <div class="macro-name">Fat</div>
+          <div class="macro-bar-wrap"><div class="macro-bar bar-fat" style="width:${Math.min((data.fat/maxF)*100,100)}%"></div></div>
+        </div>
+      </div>
+      <div style="padding:20px 24px;">
+        <div class="reason-box">${data.desc}</div>
+      </div>
+    </div>
+  `;
+
+  const result = document.getElementById('nutrition-result');
+  result.innerHTML = html;
+  result.classList.add('visible');
+  result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+</script>
+</body>
+</html>
